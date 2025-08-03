@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Flame or Same Pain?</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1e3c72, #2a5298);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .game-container {
+            width: 800px;
+            height: 600px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .game-header {
+            display: flex;
+            justify-content: space-between;
+            padding: 15px 30px;
+            color: white;
+            font-size: 18px;
+            background: rgba(0, 0, 0, 0.2);
+        }
+
+        .game-title {
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .game-stats {
+            display: flex;
+            gap: 20px;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .game-area {
+            width: 100%;
+            height: calc(100% - 70px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .trash-can {
+            position: absolute;
+            bottom: 20px;
+            width: 100px;
+            height: 100px;
+            background: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="%23333"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>') no-repeat center;
+            background-size: contain;
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        .falling-emoji {
+            position: absolute;
+            font-size: 40px;
+            cursor: pointer;
+            transition: transform 0.1s;
+            animation: fall linear;
+        }
+
+        @keyframes fall {
+            from {
+                transform: translateY(-50px);
+            }
+            to {
+                transform: translateY(600px);
+            }
+        }
+
+        .game-over, .level-complete {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            z-index: 100;
+            display: none;
+        }
+
+        .game-over h2, .level-complete h2 {
+            font-size: 36px;
+            margin-bottom: 20px;
+        }
+
+        .game-over p, .level-complete p {
+            font-size: 20px;
+            margin-bottom: 30px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn:hover {
+            background: #ff5252;
+            transform: scale(1.05);
+        }
+
+        .instructions {
+            position: absolute;
+            top: 80px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            max-width: 300px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .emoji-legend {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .ai-voice {
+            position: absolute;
+            bottom: 130px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 20px;
+            font-size: 16px;
+            display: none;
+            max-width: 80%;
+            text-align: center;
+        }
+
+        .level-indicator {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .start-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            z-index: 200;
+        }
+
+        .start-screen h1 {
+            font-size: 42px;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.7);
+        }
+
+        .start-screen p {
+            font-size: 18px;
+            margin-bottom: 30px;
+            max-width: 600px;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .sound-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="game-header">
+            <div class="game-title">New Flame or Same Pain?</div>
+            <div class="game-stats">
+                <div class="stat-item">
+                    <span>❤️</span>
+                    <span id="lives">3</span>
+                </div>
+                <div class="stat-item">
+                    <span>⭐</span>
+                    <span id="score">0</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="game-area" id="gameArea">
+            <div class="level-indicator" id="levelIndicator">Level 1</div>
+            <div class="instructions">
+                <strong>How to Play:</strong>
+                <div class="emoji-legend">
+                    <div class="legend-item">
+                        <span>💔</span>
+                        <span>Trash these (exes/breakups)</span>
+                    </div>
+                    <div class="legend-item">
+                        <span>💑</span>
+                        <span>Don't trash (new love)</span>
+                    </div>
+                    <div class="legend-item">
+                        <span>👥</span>
+                        <span>Don't trash (third party)</span>
+                    </div>
+                </div>
+                <p style="margin-top: 10px;">Move the trash can with your mouse or touch!</p>
+            </div>
+            <div class="trash-can" id="trashCan"></div>
+            <div class="ai-voice" id="aiVoice"></div>
+        </div>
+        
+        <div class="start-screen" id="startScreen">
+            <h1>New Flame or Same Pain?</h1>
+            <p>Help people move on from their exes! Catch the heartbreak emojis in the trash can, but let the new love and third party emojis fall. If you miss a heartbreak, you lose a life. Complete all 100 levels to win!</p>
+            <button class="btn" id="startBtn">Start Game</button>
+        </div>
+        
+        <div class="game-over" id="gameOver">
+            <h2>Game Over!</h2>
+            <p>You ran out of lives. Remember, it's time to move on!</p>
+            <p>Final Score: <span id="finalScore">0</span></p>
+            <button class="btn" id="restartBtn">Try Again</button>
+        </div>
+        
+        <div class="level-complete" id="levelComplete">
+            <h2>Level Complete!</h2>
+            <p>Great job! You're helping people move on!</p>
+            <p>Score: <span id="levelScore">0</span></p>
+            <button class="btn" id="nextLevelBtn">Next Level</button>
+        </div>
+        
+        <button class="sound-toggle" id="soundToggle">🔊</button>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // Game variables
+            let gameArea = document.getElementById('gameArea');
+            let trashCan = document.getElementById('trashCan');
+            let aiVoice = document.getElementById('aiVoice');
+            let livesDisplay = document.getElementById('lives');
+            let scoreDisplay = document.getElementById('score');
+            let levelIndicator = document.getElementById('levelIndicator');
+            let startScreen = document.getElementById('startScreen');
+            let gameOverScreen = document.getElementById('gameOver');
+            let levelCompleteScreen = document.getElementById('levelComplete');
+            let finalScoreDisplay = document.getElementById('finalScore');
+            let levelScoreDisplay = document.getElementById('levelScore');
+            let soundToggle = document.getElementById('soundToggle');
+            
+            let gameActive = false;
+            let soundEnabled = true;
+            let lives = 3;
+            let score = 0;
+            let level = 1;
+            let emojisFallen = 0;
+            let emojisNeeded = 10; // Number of emojis to catch per level
+            let fallSpeed = 5000; // Milliseconds for emoji to fall
+            let spawnRate = 1000; // Milliseconds between new emojis
+            
+            // Emoji types
+            const EMOJI_TYPES = {
+                HEARTBREAK: { emoji: '💔', name: 'heartbreak', points: 10, sound: 'trash' },
+                NEW_LOVE: { emoji: '💑', name: 'new love', points: -5, sound: 'good' },
+                THIRD_PARTY: { emoji: '👥', name: 'third party', points: -5, sound: 'good' },
+                EX: { emoji: '👤', name: 'ex', points: 15, sound: 'trash' },
+                MOVING_ON: { emoji: '🚶‍♂️', name: 'moving on', points: 20, sound: 'special' },
+                SINGLE: { emoji: '🧍', name: 'single', points: 5, sound: 'good' },
+                CRYING: { emoji: '😭', name: 'crying', points: 10, sound: 'trash' },
+                HAPPY: { emoji: '😊', name: 'happy', points: -5, sound: 'good' }
+            };
+            
+            // AI voice messages
+            const AI_MESSAGES = {
+                start: [
+                    "Let's help people move on from their exes!",
+                    "Time to sort out these emotions!",
+                    "Remember: trash the heartbreak, keep the new love!"
+                ],
+                correct: [
+                    "Good job! That's one less heartbreak!",
+                    "You're helping someone move on!",
+                    "That's the spirit! Out with the old!"
+                ],
+                incorrect: [
+                    "Oops! That wasn't supposed to be trashed!",
+                    "No, no! That was a good thing!",
+                    "Mistake! Don't trash the new possibilities!"
+                ],
+                missed: [
+                    "You missed a heartbreak! Don't let it linger!",
+                    "That heartbreak got away! Be more careful!",
+                    "You let a painful memory escape!"
+                ],
+                levelComplete: [
+                    "Level complete! You're making progress!",
+                    "Great job! More people are moving on!",
+                    "Excellent work! Keep it up!"
+                ],
+                gameOver: [
+                    "Game over! But remember, it's never too late to move on!",
+                    "Don't worry! Everyone deserves a second chance!",
+                    "Game over! Time for a fresh start!"
+                ]
+            };
+            
+            // Sound effects (using Web Audio API for simple sounds)
+            const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            
+            function playSound(type) {
+                if (!soundEnabled) return;
+                
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                switch(type) {
+                    case 'trash':
+                        oscillator.type = 'sawtooth';
+                        oscillator.frequency.setValueAtTime(200, audioContext.currentTime);
+                        oscillator.frequency.exponentialRampToValueAtTime(100, audioContext.currentTime + 0.3);
+                        gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.3);
+                        oscillator.start(audioContext.currentTime);
+                        oscillator.stop(audioContext.currentTime + 0.3);
+                        break;
+                    case 'good':
+                        oscillator.type = 'sine';
+                        oscillator.frequency.setValueAtTime(400, audioContext.currentTime);
+                        oscillator.frequency.exponentialRampToValueAtTime(600, audioContext.currentTime + 0.2);
+                        gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.2);
+                        oscillator.start(audioContext.currentTime);
+                        oscillator.stop(audioContext.currentTime + 0.2);
+                        break;
+                    case 'special':
+                        oscillator.type = 'triangle';
+                        oscillator.frequency.setValueAtTime(300, audioContext.currentTime);
+                        oscillator.frequency.exponentialRampToValueAtTime(800, audioContext.currentTime + 0.5);
+                        gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                        oscillator.start(audioContext.currentTime);
+                        oscillator.stop(audioContext.currentTime + 0.5);
+                        break;
+                    case 'error':
+                        oscillator.type = 'square';
+                        oscillator.frequency.setValueAtTime(150, audioContext.currentTime);
+                        gainNode.gain.setValueAtTime(0.3, audioContext.currentTime);
+                        gainNode.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.5);
+                        oscillator.start(audioContext.currentTime);
+                        oscillator.stop(audioContext.currentTime + 0.5);
+                        break;
+                }
+            }
+            
+            // Show AI message
+            function showAIMessage(category) {
+                const messages = AI_MESSAGES[category];
+                const message = messages[Math.floor(Math.random() * messages.length)];
+                aiVoice.textContent = message;
+                aiVoice.style.display = 'block';
+                
+                setTimeout(() => {
+                    aiVoice.style.display = 'none';
+                }, 3000);
+            }
+            
+            // Move trash can with mouse
+            gameArea.addEventListener('mousemove', (e) => {
+                if (!gameActive) return;
+                
+                const gameRect = gameArea.getBoundingClientRect();
+                const x = e.clientX - gameRect.left - 50; // 50 is half the trash can width
+                const maxX = gameRect.width - 100; // 100 is trash can width
+                
+                if (x >= 0 && x <= maxX) {
+                    trashCan.style.left = `${x}px`;
+                }
+            });
+            
+            // Move trash can with touch
+            gameArea.addEventListener('touchmove', (e) => {
+                if (!gameActive) return;
+                
+                e.preventDefault();
+                const gameRect = gameArea.getBoundingClientRect();
+                const x = e.touches[0].clientX - gameRect.left - 50;
+                const maxX = gameRect.width - 100;
+                
+                if (x >= 0 && x <= maxX) {
+                    trashCan.style.left = `${x}px`;
+                }
+            });
+            
+            // Create falling emoji
+            function createEmoji() {
+                if (!gameActive) return;
+                
+                const emojiTypes = Object.keys(EMOJI_TYPES);
+                const randomType = emojiTypes[Math.floor(Math.random() * emojiTypes.length)];
+                const emojiData = EMOJI_TYPES[randomType];
+                
+                const emoji = document.createElement('div');
+                emoji.className = 'falling-emoji';
+                emoji.textContent = emojiData.emoji;
+                emoji.dataset.type = randomType;
+                
+                // Random horizontal position
+                const maxX = gameArea.offsetWidth - 50; // 50 is emoji width
+                const randomX = Math.floor(Math.random() * maxX);
+                emoji.style.left = `${randomX}px`;
+                emoji.style.animationDuration = `${fallSpeed}ms`;
+                
+                gameArea.appendChild(emoji);
+                
+                // Check if emoji is caught or missed
+                const checkCollision = setInterval(() => {
+                    if (!gameActive) {
+                        clearInterval(checkCollision);
+                        return;
+                    }
+                    
+                    const emojiRect = emoji.getBoundingClientRect();
+                    const trashRect = trashCan.getBoundingClientRect();
+                    
+                    // Check if emoji is at the bottom
+                    if (emojiRect.top >= gameArea.getBoundingClientRect().bottom - 50) {
+                        clearInterval(checkCollision);
+                        
+                        // Check if emoji should be trashed
+                        if (randomType === 'HEARTBREAK' || randomType === 'EX' || randomType === 'CRYING') {
+                            // Missed a heartbreak - lose a life
+                            lives--;
+                            livesDisplay.textContent = lives;
+                            playSound('error');
+                            showAIMessage('missed');
+                            
+                            if (lives <= 0) {
+                                endGame();
+                            }
+                        } else {
+                            // Good emoji missed - gain points
+                            score += emojiData.points;
+                            scoreDisplay.textContent = score;
+                            playSound('good');
+                        }
+                        
+                        emoji.remove();
+                        emojisFallen++;
+                        
+                        // Check if level is complete
+                        if (emojisFallen >= emojisNeeded) {
+                            completeLevel();
+                        }
+                    }
+                    
+                    // Check collision with trash can
+                    if (
+                        emojiRect.left < trashRect.right &&
+                        emojiRect.right > trashRect.left &&
+                        emojiRect.top < trashRect.bottom &&
+                        emojiRect.bottom > trashRect.top
+                    ) {
+                        clearInterval(checkCollision);
+                        
+                        // Check if emoji should be trashed
+                        if (randomType === 'HEARTBREAK' || randomType === 'EX' || randomType === 'CRYING') {
+                            // Correctly trashed a heartbreak
+                            score += emojiData.points;
+                            scoreDisplay.textContent = score;
+                            playSound(emojiData.sound);
+                            showAIMessage('correct');
+                        } else {
+                            // Incorrectly trashed a good emoji
+                            score += emojiData.points;
+                            scoreDisplay.textContent = score;
+                            playSound('error');
+                            showAIMessage('incorrect');
+                        }
+                        
+                        emoji.remove();
+                        emojisFallen++;
+                        
+                        // Check if level is complete
+                        if (emojisFallen >= emojisNeeded) {
+                            completeLevel();
+                        }
+                    }
+                }, 50);
+            }
+            
+            // Start game
+            function startGame() {
+                gameActive = true;
+                lives = 3;
+                score = 0;
+                level = 1;
+                emojisFallen = 0;
+                emojisNeeded = 10;
+                fallSpeed = 5000;
+                spawnRate = 1000;
+                
+                livesDisplay.textContent = lives;
+                scoreDisplay.textContent = score;
+                levelIndicator.textContent = `Level ${level}`;
+                
+                startScreen.style.display = 'none';
+                gameOverScreen.style.display = 'none';
+                levelCompleteScreen.style.display = 'none';
+                
+                showAIMessage('start');
+                
+                // Start spawning emojis
+                spawnEmojis();
+            }
+            
+            // Spawn emojis at intervals
+            function spawnEmojis() {
+                if (!gameActive) return;
+                
+                createEmoji();
+                
+                // Increase difficulty as levels progress
+                const adjustedSpawnRate = Math.max(300, spawnRate - (level - 1) * 50);
+                const adjustedFallSpeed = Math.max(2000, fallSpeed - (level - 1) * 100);
+                
+                setTimeout(() => {
+                    spawnEmojis();
+                }, adjustedSpawnRate);
+            }
+            
+            // Complete level
+            function completeLevel() {
+                gameActive = false;
+                
+                levelScoreDisplay.textContent = score;
+                levelCompleteScreen.style.display = 'flex';
+                
+                showAIMessage('levelComplete');
+                
+                // Prepare for next level
+                level++;
+                emojisFallen = 0;
+                emojisNeeded += 2; // Increase emojis needed per level
+            }
+            
+            // Next level
+            function nextLevel() {
+                if (level > 100) {
+                    // Player completed all levels
+                    endGame(true);
+                    return;
+                }
+                
+                levelIndicator.textContent = `Level ${level}`;
+                levelCompleteScreen.style.display = 'none';
+                
+                gameActive = true;
+                spawnEmojis();
+            }
+            
+            // End game
+            function endGame(won = false) {
+                gameActive = false;
+                
+                finalScoreDisplay.textContent = score;
+                gameOverScreen.style.display = 'flex';
+                
+                if (won) {
+                    gameOverScreen.querySelector('h2').textContent = 'Congratulations!';
+                    gameOverScreen.querySelector('p').textContent = 'You helped everyone move on! You\'re a true heartbreaker healer!';
+                } else {
+                    showAIMessage('gameOver');
+                }
+            }
+            
+            // Event listeners
+            document.getElementById('startBtn').addEventListener('click', startGame);
+            document.getElementById('restartBtn').addEventListener('click', startGame);
+            document.getElementById('nextLevelBtn').addEventListener('click', nextLevel);
+            
+            soundToggle.addEventListener('click', () => {
+                soundEnabled = !soundEnabled;
+                soundToggle.textContent = soundEnabled ? '🔊' : '🔇';
+            });
+        });
+    </script>
+</body>
+</html>
